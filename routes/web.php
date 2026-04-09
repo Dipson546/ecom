@@ -115,12 +115,12 @@ use App\Http\Controllers\KhaltiController;
     Route::post('/subscribe', [FrontendController::class, 'subscribe'])->name('subscribe');
 
 // Product Review
-    Route::resource('/review', 'ProductReviewController');
+    Route::resource('/review', ProductReviewController::class);
     Route::post('product/{slug}/review', [ProductReviewController::class, 'store'])->name('review.store');
 
 // Post Comment
     Route::post('post/{slug}/comment', [PostCommentController::class, 'store'])->name('post-comment.store');
-    Route::resource('/comment', 'PostCommentController');
+    Route::resource('/comment', PostCommentController::class);
 // Coupon
     Route::post('/coupon-store', [CouponController::class, 'couponStore'])->name('coupon-store');
 // Payment
@@ -137,36 +137,36 @@ use App\Http\Controllers\KhaltiController;
             return view('backend.layouts.file-manager');
         })->name('file-manager');
         // user route
-        Route::resource('users', 'UsersController');
+        Route::resource('users', 'App\Http\Controllers\UsersController');
         // Banner
-        Route::resource('banner', 'BannerController');
+        Route::resource('banner', 'App\Http\Controllers\BannerController');
         // Brand
-        Route::resource('brand', 'BrandController');
+        Route::resource('brand', 'App\Http\Controllers\BrandController');
         // Profile
         Route::get('/profile', [AdminController::class, 'profile'])->name('admin-profile');
         Route::post('/profile/{id}', [AdminController::class, 'profileUpdate'])->name('profile-update');
         // Category
-        Route::resource('/category', 'CategoryController');
+        Route::resource('/category', 'App\Http\Controllers\CategoryController');
         // Product
-        Route::resource('/product', 'ProductController');
+        Route::resource('/product', 'App\Http\Controllers\ProductController');
         // Ajax for sub category
-        Route::post('/category/{id}/child', 'CategoryController@getChildByParent');
+        Route::post('/category/{id}/child', [\App\Http\Controllers\CategoryController::class, 'getChildByParent']);
         // POST category
-        Route::resource('/post-category', 'PostCategoryController');
+        Route::resource('/post-category', 'App\Http\Controllers\PostCategoryController');
         // Post tag
-        Route::resource('/post-tag', 'PostTagController');
+        Route::resource('/post-tag', 'App\Http\Controllers\PostTagController');
         // Post
-        Route::resource('/post', 'PostController');
+        Route::resource('/post', 'App\Http\Controllers\PostController');
         // Message
-        Route::resource('/message', 'MessageController');
+        Route::resource('/message', 'App\Http\Controllers\MessageController');
         Route::get('/message/five', [MessageController::class, 'messageFive'])->name('messages.five');
 
         // Order
-        Route::resource('/order', 'OrderController');
+        Route::resource('/order', 'App\Http\Controllers\OrderController');
         // Shipping
-        Route::resource('/shipping', 'ShippingController');
+        Route::resource('/shipping', 'App\Http\Controllers\ShippingController');
         // Coupon
-        Route::resource('/coupon', 'CouponController');
+        Route::resource('/coupon', 'App\Http\Controllers\CouponController');
         // Settings
         Route::get('settings', [AdminController::class, 'settings'])->name('settings');
         Route::post('setting/update', [AdminController::class, 'settingsUpdate'])->name('settings.update');
@@ -188,8 +188,8 @@ use App\Http\Controllers\KhaltiController;
         Route::get('/profile', [HomeController::class, 'profile'])->name('user-profile');
         Route::post('/profile/{id}', [HomeController::class, 'profileUpdate'])->name('user-profile-update');
         //  Order
-        Route::get('/order', "HomeController@orderIndex")->name('user.order.index');
-        Route::get('/order/show/{id}', "HomeController@orderShow")->name('user.order.show');
+        Route::get('/order', [HomeController::class, 'orderIndex'])->name('user.order.index');
+        Route::get('/order/show/{id}', [HomeController::class, 'orderShow'])->name('user.order.show');
         Route::delete('/order/delete/{id}', [HomeController::class, 'userOrderDelete'])->name('user.order.delete');
         // Product Review
         Route::get('/user-review', [HomeController::class, 'productReviewIndex'])->name('user.productreview.index');

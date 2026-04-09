@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Shipping;
-use App\User;
+use App\Models\User;
 use PDF;
 use Notification;
 use Helper;
@@ -44,17 +44,19 @@ class OrderController extends Controller
      */
     public function store(Request $request)
     {
-        $this->validate($request,[
-            'first_name'=>'string|required',
-            'last_name'=>'string|required',
-            'address1'=>'string|required',
-            'address2'=>'string|nullable',
-            'coupon'=>'nullable|numeric',
-            'phone'=>'numeric|required',
-            'post_code'=>'string|nullable',
-            'email'=>'string|required'
+        $validated = $request->validate([
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'address1' => 'required|string|max:500',
+            'address2' => 'nullable|string|max:500',
+            'country' => 'required|string|max:100',
+            'coupon' => 'nullable|numeric',
+            'phone' => 'required|numeric|digits_between:10,15',
+            'post_code' => 'nullable|string|max:20',
+            'email' => 'required|email|max:255',
+            'shipping' => 'nullable|exists:shippings,id',
+            'payment_method' => 'required|in:cod,paypal'
         ]);
-        // return $request->all();
 
         if(empty(Cart::where('user_id',auth()->user()->id)->where('order_id',null)->first())){
             request()->session()->flash('error','Cart is Empty !');
@@ -159,9 +161,8 @@ class OrderController extends Controller
      */
     public function show($id)
     {
-        $order=Order::find($id);
-        // return $order;
-        return view('backend.order.show')->with('order',$order);
+        $order = Order::with(['cart_info.product', 'user', 'shipping'])->findOrFail($id);
+        return view('backend.order.show')->with('order', $order);
     }
 
     /**
@@ -185,28 +186,38 @@ class OrderController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $order=Order::find($id);
-        $this->validate($request,[
-            'status'=>'required|in:new,process,delivered,cancel'
+        $validated = $request->validate([
+            'status' => 'required|in:new,process,delivered,cancel'
         ]);
-        $data=$request->all();
-        // return $request->status;
-        if($request->status=='delivered'){
-            foreach($order->cart as $cart){
-                $product=$cart->product;
-                // return $product;
-                $product->stock -=$cart->quantity;
-                $product->save();
+
+        try {
+            $order = Order::with('cart.product')->findOrFail($id);
+
+            // Update stock when order is delivered
+            if ($validated['status'] == 'delivered' && $order->status != 'delivered') {
+                foreach ($order->cart as $cart) {
+                    $product = $cart->product;
+                    if ($product) {
+                        $product->stock -= $cart->quantity;
+                        if ($product->stock < 0) {
+                            $product->stock = 0;
+                        }
+                        $product->save();
+                    }
+                }
             }
+
+            $order->status = $validated['status'];
+            $order->save();
+
+            return redirect()->route('order.index')
+                ->with('success', 'Successfully updated order');
+
+        } catch (\Exception $e) {
+            \Log::error('Order update failed: ' . $e->getMessage());
+            return redirect()->route('order.index')
+                ->with('error', 'Error while updating order');
         }
-        $status=$order->fill($data)->save();
-        if($status){
-            request()->session()->flash('success','Successfully updated order');
-        }
-        else{
-            request()->session()->flash('error','Error while updating order');
-        }
-        return redirect()->route('order.index');
     }
 
     /**
@@ -217,20 +228,17 @@ class OrderController extends Controller
      */
     public function destroy($id)
     {
-        $order=Order::find($id);
-        if($order){
-            $status=$order->delete();
-            if($status){
-                request()->session()->flash('success','Order Successfully deleted');
-            }
-            else{
-                request()->session()->flash('error','Order can not deleted');
-            }
-            return redirect()->route('order.index');
-        }
-        else{
-            request()->session()->flash('error','Order can not found');
-            return redirect()->back();
+        try {
+            $order = Order::findOrFail($id);
+            $order->delete();
+
+            return redirect()->route('order.index')
+                ->with('success', 'Order successfully deleted');
+
+        } catch (\Exception $e) {
+            \Log::error('Order deletion failed: ' . $e->getMessage());
+            return redirect()->route('order.index')
+                ->with('error', 'Order could not be deleted');
         }
     }
 

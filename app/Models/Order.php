@@ -15,7 +15,7 @@ class Order extends Model
     ];
 
     public function cart_info(){
-        return $this->hasMany('App\Models\Cart','order_id','id');
+        return $this->hasMany(Cart::class, 'order_id', 'id');
     }
 
     public static function getAllOrder($id){
@@ -34,8 +34,8 @@ class Order extends Model
     public function shipping(){
         return $this->belongsTo(Shipping::class,'shipping_id');
     }
-
-    public function user(){
+    public function user()
+    {
         return $this->belongsTo('App\User', 'user_id');
     }
 }

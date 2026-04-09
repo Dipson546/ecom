@@ -18,6 +18,8 @@
     use App\Http\Controllers\HomeController;
     use \UniSharp\LaravelFilemanager\Lfm;
     use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\KhaltiController;
+
     /*
     |--------------------------------------------------------------------------
     | Web Routes
@@ -49,7 +51,7 @@
 
     Route::get('user/register', [FrontendController::class, 'register'])->name('register.form');
     Route::post('user/register', [FrontendController::class, 'registerSubmit'])->name('register.submit');
-   
+
     // Reset password
     Route::get('password/reset', [ResetPasswordController::class, 'showResetForm'])->name('password.reset');
     Route::post('password/reset', [ResetPasswordController::class, 'reset'])->name('password.update');
@@ -206,6 +208,16 @@
         Route::post('change-password', [HomeController::class, 'changPasswordStore'])->name('change.password');
 
     });
+use App\Http\Controllers\KhaltiPaymentController;
+
+// Khalti Payment Routes
+// Khalti Payment Routes
+Route::post('/khalti/initiate', [App\Http\Controllers\KhaltiPaymentController::class, 'initiatePayment'])->name('khalti.initiate');
+Route::get('/khalti/verify', [App\Http\Controllers\KhaltiPaymentController::class, 'verifyPayment'])->name('khalti.verify');
+Route::get('/order/success', [App\Http\Controllers\KhaltiPaymentController::class, 'success'])->name('order.success');
+
+// Keep existing COD route (if you still want it)
+Route::post('/cart/order', [App\Http\Controllers\CartController::class, 'order'])->name('cart.order');
 
     Route::group(['prefix' => 'laravel-filemanager', 'middleware' => ['web', 'auth']], function () {
         Lfm::routes();
